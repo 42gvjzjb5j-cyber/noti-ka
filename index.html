@@ -1,0 +1,707 @@
+
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOTIČKA – Veselá hudobná akadémia</title>
+<style>
+:root {
+  --purple:#7654c8;
+  --dark:#302747;
+  --green:#9bd9ad;
+  --yellow:#ffe18a;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  font-family:Arial,sans-serif;
+  color:var(--dark);
+  background:linear-gradient(135deg,#f8e9f4,#e8f4ff,#fff6dc);
+  min-height:100vh;
+}
+header {text-align:center;padding:25px 12px}
+header h1 {margin:0;font-size:clamp(2rem,6vw,3.5rem);color:var(--purple)}
+header p {margin:8px}
+nav {
+  display:flex;flex-wrap:wrap;justify-content:center;gap:8px;
+  padding:12px;background:#ffffffed;position:sticky;top:0;z-index:10;
+}
+button,select,input {font:inherit}
+button {
+  background:var(--purple);color:white;border:0;padding:11px 15px;
+  border-radius:12px;cursor:pointer;font-weight:bold;
+}
+button:hover {filter:brightness(1.1)}
+button:disabled {opacity:.55;cursor:not-allowed}
+select {
+  padding:10px;border:2px solid #ded1f3;background:#f0eafa;
+  border-radius:10px;color:#49347d;
+}
+main {max-width:1100px;margin:auto;padding:20px}
+.page {display:none}
+.page.active {display:block}
+.panel {
+  background:#ffffffed;border-radius:22px;padding:22px;margin:15px 0;
+  box-shadow:0 7px 25px #55407815;
+}
+h2 {color:var(--purple);margin-top:0}
+h3 {color:#6346a7}
+.grid {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;
+}
+.tile {background:white;border:2px solid #eee5fa;border-radius:18px;padding:18px}
+.tile h3 {margin-top:0}
+.big {font-size:2rem}
+.score {font-weight:bold;color:#399b67;font-size:1.2rem}
+
+/* NOTOVÁ OSNOVA – PRESNE 5 ČIAR */
+.staff {
+  position:relative;width:100%;max-width:650px;height:190px;
+  margin:30px auto;
+}
+.staff-lines {
+  position:absolute;left:0;right:0;top:35px;
+  display:flex;flex-direction:column;gap:18px;
+}
+.staff-line {height:2px;background:#302747;width:100%}
+.clef {
+  position:absolute;left:8px;top:17px;font-size:88px;
+  line-height:1;z-index:3;
+}
+.staff-note {
+  position:absolute;left:48%;width:19px;height:13px;
+  background:#29223c;border-radius:50%;transform:rotate(-20deg);z-index:4;
+}
+.ledger {
+  position:absolute;left:calc(48% - 7px);width:33px;height:2px;
+  background:#302747;display:none;z-index:2;
+}
+.feedback {text-align:center;font-weight:bold;min-height:30px;margin:15px 0}
+.answer-grid {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));
+  gap:10px;margin-top:15px;
+}
+.answer-grid button {background:#eee8fa;color:#49347d;border:2px solid #e0d5f3}
+.answer-grid button.correct {background:#b9edc8;color:#155d32}
+.answer-grid button.wrong {background:#ffd0d0;color:#8d2222}
+.signature {background:#fff1c9;border-radius:12px;padding:12px;display:inline-block;font-weight:bold}
+.scale-notes {display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:20px 0}
+.scale-note {padding:12px 15px;border-radius:12px;background:#ffe18a;min-width:48px;text-align:center;font-weight:bold}
+.scale-note.root {background:#9bd9ad}
+.keyboard-wrap {overflow-x:auto;padding:15px 4px 20px}
+.keyboard {display:flex;position:relative;width:max-content;height:190px;margin:auto}
+.key {
+  width:45px;height:180px;background:white;color:#333;border:1px solid #777;
+  border-radius:0 0 6px 6px;display:flex;align-items:flex-end;
+  justify-content:center;padding-bottom:8px;cursor:pointer;position:relative;
+  z-index:1;user-select:none;font-size:12px;font-weight:bold;
+}
+.key.black {
+  width:28px;height:112px;background:#292633;color:white;
+  margin-left:-14px;margin-right:-14px;z-index:2;
+}
+.key.highlight {background:#ffe17a;box-shadow:inset 0 0 0 3px #efa52d}
+.key.black.highlight {background:#9871d5}
+.key.root {background:#9be0ad;box-shadow:inset 0 0 0 3px #32965a}
+.key.black.root {background:#399b67}
+footer {text-align:center;padding:25px}
+@media(max-width:600px) {
+  main {padding:10px}
+  .panel {padding:15px}
+  nav button {padding:9px 10px;font-size:13px}
+  .key {width:38px}
+  .key.black {width:24px;margin-left:-12px;margin-right:-12px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎵 NOTIČKA 🎵</h1>
+  <p>Veselá hudobná akadémia</p>
+  <div class="score">⭐ Tvoje body: <span id="points">0</span></div>
+</header>
+
+<nav>
+  <button onclick="showPage('home')">Domov</button>
+  <button onclick="showPage('notes')">Poznávanie nôt</button>
+  <button onclick="showPage('scales')">Stupnice</button>
+  <button onclick="showPage('theory')">Hudobná náuka</button>
+  <button onclick="showPage('composers')">Skladatelia</button>
+  <button onclick="showPage('quiz')">Kvízy</button>
+  <button onclick="showPage('piano')">Klavír</button>
+  <button onclick="showPage('metronome')">Metronóm</button>
+</nav>
+
+<main>
+
+<section id="home" class="page active">
+  <div class="panel">
+    <h2>Vitaj v hudobnej akadémii! 🎼</h2>
+    <p>Nauč sa poznávať noty, stupnice, hudobnú teóriu a skladateľov.</p>
+    <div class="grid">
+      <div class="tile"><div class="big">🎼</div><h3>Poznávanie nôt</h3><p>Precvič si noty v oboch kľúčoch.</p><button onclick="showPage('notes')">Začať</button></div>
+      <div class="tile"><div class="big">🎹</div><h3>Stupnice</h3><p>Preskúmaj stupnice a ich klávesy.</p><button onclick="showPage('scales')">Preskúmať</button></div>
+      <div class="tile"><div class="big">🧠</div><h3>Kvízy</h3><p>Over si svoje hudobné vedomosti.</p><button onclick="showPage('quiz')">Hrať</button></div>
+      <div class="tile"><div class="big">🎹</div><h3>Virtuálny klavír</h3><p>Zahraj si vlastnú melódiu.</p><button onclick="showPage('piano')">Hrať</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="notes" class="page">
+  <div class="panel">
+    <h2>🎼 Poznávanie nôt</h2>
+    <p>Vyber si notový kľúč a pomenuj zobrazenú notu.</p>
+    <label for="clefSelect"><b>Notový kľúč:</b></label>
+    <select id="clefSelect" onchange="newNoteQuestion()">
+      <option value="treble">𝄞 Husľový kľúč</option>
+      <option value="bass">𝄢 Basový kľúč</option>
+    </select>
+
+    <div class="staff">
+      <div class="staff-lines">
+        <div class="staff-line"></div>
+        <div class="staff-line"></div>
+        <div class="staff-line"></div>
+        <div class="staff-line"></div>
+        <div class="staff-line"></div>
+      </div>
+      <div class="clef" id="clef">𝄞</div>
+      <div id="ledgerContainer"></div>
+      <div class="staff-note" id="staffNote"></div>
+    </div>
+
+    <div class="feedback" id="noteFeedback">Ktorá nota je zobrazená?</div>
+    <div class="answer-grid" id="noteAnswers"></div>
+    <div style="text-align:center;margin-top:18px">
+      <button onclick="newNoteQuestion()">Ďalšia nota</button>
+    </div>
+  </div>
+</section>
+
+<section id="scales" class="page">
+  <div class="panel">
+    <h2>🎹 Hudobné stupnice</h2>
+    <p>Vyber stupnicu. Klaviatúra začne od jej základného tónu.</p>
+    <select id="scaleSelect" onchange="showScale()">
+      <option value="C">C dur</option>
+      <option value="G">G dur</option>
+      <option value="D">D dur</option>
+      <option value="A">A dur</option>
+      <option value="E">E dur</option>
+      <option value="F">F dur</option>
+      <option value="Bb">B dur</option>
+      <option value="a">a mol</option>
+      <option value="e">e mol</option>
+      <option value="d">d mol</option>
+    </select>
+    <p><span class="signature" id="signature"></span></p>
+    <h3>Noty stupnice</h3>
+    <div class="scale-notes" id="scaleNotes"></div>
+    <h3>Klaviatúra</h3>
+    <p>🟢 Základný tón | 🟡 Ostatné tóny stupnice</p>
+    <div class="keyboard-wrap"><div class="keyboard" id="scaleKeyboard"></div></div>
+    <button onclick="playScale()">▶ Prehrať stupnicu</button>
+  </div>
+</section>
+
+<section id="theory" class="page">
+  <div class="panel">
+    <h2>📚 Hudobná náuka</h2>
+    <div class="grid">
+      <div class="tile"><h3>Notová osnova</h3><p>Notová osnova má päť čiar a štyri medzery.</p></div>
+      <div class="tile"><h3>Husľový kľúč</h3><p>Čiary zdola nahor: E4, G4, H4, D5, F5.</p></div>
+      <div class="tile"><h3>Basový kľúč</h3><p>Čiary zdola nahor: G2, H2, D3, F3, A3.</p></div>
+      <div class="tile"><h3>Dĺžky nôt</h3><p>Celá nota trvá štyri doby, polová dve, štvrťová jednu a osminová polovicu doby v 4/4 takte.</p></div>
+      <div class="tile"><h3>Predznamenanie</h3><p>Predznamenanie je súbor krížikov alebo béčok na začiatku osnovy.</p></div>
+      <div class="tile"><h3>Krížik a béčko</h3><p>Krížik ♯ zvyšuje tón o poltón. Béčko ♭ znižuje tón o poltón.</p></div>
+      <div class="tile"><h3>Interval</h3><p>Interval je vzdialenosť medzi dvoma tónmi.</p></div>
+      <div class="tile"><h3>Akord</h3><p>Akord je súzvuk najmenej troch rôznych tónov.</p></div>
+      <div class="tile"><h3>Takt</h3><p>Takt rozdeľuje hudbu na pravidelné úseky.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="composers" class="page">
+  <div class="panel">
+    <h2>🎻 Slávni skladatelia</h2>
+    <div class="grid">
+      <div class="tile"><h3>Wolfgang Amadeus Mozart</h3><p>Rakúsky skladateľ obdobia klasicizmu.</p><b>Dielo:</b> Malá nočná hudba.</div>
+      <div class="tile"><h3>Ludwig van Beethoven</h3><p>Nemecký skladateľ na rozhraní klasicizmu a romantizmu.</p><b>Dielo:</b> Óda na radosť.</div>
+      <div class="tile"><h3>Johann Sebastian Bach</h3><p>Nemecký barokový skladateľ a organista.</p><b>Dielo:</b> Toccata a fúga d mol.</div>
+      <div class="tile"><h3>Frédéric Chopin</h3><p>Poľský skladateľ a klavirista.</p><b>Dielo:</b> Revolučná etuda.</div>
+      <div class="tile"><h3>Antonio Vivaldi</h3><p>Taliansky barokový skladateľ a huslista.</p><b>Dielo:</b> Štyri ročné obdobia.</div>
+      <div class="tile"><h3>Bedřich Smetana</h3><p>Český skladateľ.</p><b>Dielo:</b> Vltava.</div>
+    </div>
+  </div>
+</section>
+
+<section id="quiz" class="page">
+  <div class="panel">
+    <h2>🧠 Hudobné kvízy</h2>
+    <p>Vyber si tému.</p>
+    <select id="quizCategory">
+      <option value="notes">Poznávanie nôt</option>
+      <option value="scales">Stupnice</option>
+      <option value="theory">Hudobná teória</option>
+      <option value="composers">Skladatelia</option>
+    </select>
+    <button onclick="startQuiz()">Spustiť kvíz</button>
+    <div id="quizArea" style="margin-top:20px"></div>
+  </div>
+</section>
+
+<section id="piano" class="page">
+  <div class="panel">
+    <h2>🎹 Virtuálny klavír</h2>
+    <p>Klikaj na klávesy a vytváraj vlastné melódie.</p>
+    <div class="keyboard-wrap"><div class="keyboard" id="mainKeyboard"></div></div>
+    <button onclick="stopAudio()">Zastaviť zvuk</button>
+  </div>
+</section>
+
+<section id="metronome" class="page">
+  <div class="panel">
+    <h2>⏱ Metronóm</h2>
+    <h2 id="bpmDisplay">80 BPM</h2>
+    <input id="bpm" type="range" min="40" max="200" value="80"
+      oninput="document.getElementById('bpmDisplay').textContent=this.value+' BPM'">
+    <p><button id="metroButton" onclick="toggleMetronome()">Spustiť metronóm</button></p>
+    <div id="beat" class="big">●</div>
+  </div>
+</section>
+
+</main>
+<footer>🎵 NOTIČKA – Veselá hudobná akadémia 🎵</footer>
+
+<script>
+"use strict";
+
+/* BODY */
+let points = 0;
+try {
+  points = Number(localStorage.getItem("notickaPoints") || 0);
+} catch(e) {}
+document.getElementById("points").textContent = points;
+
+function addPoints(amount) {
+  points += amount;
+  try { localStorage.setItem("notickaPoints",points); } catch(e) {}
+  document.getElementById("points").textContent = points;
+}
+
+/* NAVIGÁCIA */
+function showPage(id) {
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  if(id==="scales") showScale();
+  if(id==="piano") createPiano("mainKeyboard",2);
+}
+
+/* ZVUK */
+let audioContext=null;
+let activeOscillators=[];
+
+function getAudioContext() {
+  if(!audioContext) {
+    audioContext=new (window.AudioContext||window.webkitAudioContext)();
+  }
+  if(audioContext.state==="suspended") audioContext.resume();
+  return audioContext;
+}
+
+const pitches={
+  C:0,"C#":1,D:2,"D#":3,E:4,F:5,"F#":6,
+  G:7,"G#":8,A:9,"A#":10,H:11
+};
+
+function frequency(note,octave=4) {
+  return 440*Math.pow(2,(12*(octave+1)+(pitches[note]??0)-69)/12);
+}
+
+function playTone(note,octave=4,duration=.4) {
+  const ctx=getAudioContext();
+  const osc=ctx.createOscillator();
+  const gain=ctx.createGain();
+  osc.type="sine";
+  osc.frequency.value=frequency(note,octave);
+  gain.gain.setValueAtTime(.0001,ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.15,ctx.currentTime+.02);
+  gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start();
+  osc.stop(ctx.currentTime+duration+.03);
+  activeOscillators.push(osc);
+  osc.onended=()=>activeOscillators=activeOscillators.filter(o=>o!==osc);
+}
+
+function stopAudio() {
+  activeOscillators.forEach(o=>{try{o.stop()}catch(e){}});
+  activeOscillators=[];
+}
+
+/* POZNÁVANIE NÔT */
+
+/*
+  Každý krok = jedna čiara alebo jedna medzera.
+  step 0 je vždy spodná čiara osnovy.
+
+  HUSĽOVÝ KĽÚČ:
+  spodná čiara E4
+  druhá čiara G4
+  stredná čiara H4
+  štvrtá čiara D5
+  horná čiara F5
+
+  BASOVÝ KĽÚČ:
+  spodná čiara G2
+  druhá čiara H2
+  stredná čiara D3
+  štvrtá čiara F3
+  horná čiara A3
+*/
+
+const clefNotes = {
+  treble: [
+    {name:"C",octave:4,step:-2},
+    {name:"D",octave:4,step:-1},
+    {name:"E",octave:4,step:0},
+    {name:"F",octave:4,step:1},
+    {name:"G",octave:4,step:2},
+    {name:"A",octave:4,step:3},
+    {name:"H",octave:4,step:4},
+    {name:"C",octave:5,step:5},
+    {name:"D",octave:5,step:6},
+    {name:"E",octave:5,step:7},
+    {name:"F",octave:5,step:8},
+    {name:"G",octave:5,step:9},
+    {name:"A",octave:5,step:10}
+  ],
+
+  bass: [
+    {name:"E",octave:2,step:-2},
+    {name:"F",octave:2,step:-1},
+    {name:"G",octave:2,step:0},
+    {name:"A",octave:2,step:1},
+    {name:"H",octave:2,step:2},
+    {name:"C",octave:3,step:3},
+    {name:"D",octave:3,step:4},
+    {name:"E",octave:3,step:5},
+    {name:"F",octave:3,step:6},
+    {name:"G",octave:3,step:7},
+    {name:"A",octave:3,step:8},
+    {name:"H",octave:3,step:9},
+    {name:"C",octave:4,step:10}
+  ]
+};
+
+let currentNote=null;
+
+function drawLedgerLines(step) {
+  const container=document.getElementById("ledgerContainer");
+  container.innerHTML="";
+
+  // Pomocné čiary sa kreslia iba na každej druhej polohe.
+  if(step <= -2) {
+    for(let s=-2;s>=step;s-=2) {
+      const line=document.createElement("div");
+      line.className="ledger";
+      line.style.display="block";
+      line.style.top=(115-s*10-1)+"px";
+      container.appendChild(line);
+    }
+  }
+
+  if(step >= 10) {
+    for(let s=10;s<=step;s+=2) {
+      const line=document.createElement("div");
+      line.className="ledger";
+      line.style.display="block";
+      line.style.top=(115-s*10-1)+"px";
+      container.appendChild(line);
+    }
+  }
+}
+
+function newNoteQuestion() {
+  const clefType=document.getElementById("clefSelect").value;
+  document.getElementById("clef").textContent =
+    clefType==="treble" ? "𝄞" : "𝄢";
+
+  const list=clefNotes[clefType];
+  currentNote=list[Math.floor(Math.random()*list.length)];
+
+  const note=document.getElementById("staffNote");
+
+  // Dolná čiara osnovy je na y=115.
+  // Každý krok smerom nahor je 10 px.
+  const y=115-currentNote.step*10;
+  note.style.top=(y-7)+"px";
+
+  drawLedgerLines(currentNote.step);
+
+  document.getElementById("noteFeedback").textContent =
+    "Ktorá nota je zobrazená?";
+
+  const answers=document.getElementById("noteAnswers");
+  answers.innerHTML="";
+
+  const options=["C","D","E","F","G","A","H"];
+  options.sort(()=>Math.random()-.5);
+
+  options.forEach(name=>{
+    const button=document.createElement("button");
+    button.textContent=name;
+
+    button.onclick=()=>{
+      if(!currentNote)return;
+
+      if(name===currentNote.name) {
+        button.classList.add("correct");
+        document.getElementById("noteFeedback").textContent =
+          "⭐ Výborne! Správna odpoveď: "+name+currentNote.octave;
+        addPoints(1);
+      } else {
+        button.classList.add("wrong");
+        document.getElementById("noteFeedback").textContent =
+          "❌ Nesprávne. Správna nota je "+currentNote.name+currentNote.octave+".";
+        [...answers.children].forEach(b=>{
+          if(b.textContent===currentNote.name)b.classList.add("correct");
+        });
+      }
+
+      currentNote=null;
+      [...answers.children].forEach(b=>b.disabled=true);
+    };
+
+    answers.appendChild(button);
+  });
+}
+
+/* STUPNICE */
+const scales={
+  C:{name:"C dur",root:"C",notes:["C","D","E","F","G","A","H"],signature:"Bez predznamenania",count:"0"},
+  G:{name:"G dur",root:"G",notes:["G","A","H","C","D","E","F#"],signature:"Fis (F♯)",count:"1 krížik"},
+  D:{name:"D dur",root:"D",notes:["D","E","F#","G","A","H","C#"],signature:"Fis, Cis",count:"2 krížiky"},
+  A:{name:"A dur",root:"A",notes:["A","H","C#","D","E","F#","G#"],signature:"Fis, Cis, Gis",count:"3 krížiky"},
+  E:{name:"E dur",root:"E",notes:["E","F#","G#","A","H","C#","D#"],signature:"Fis, Cis, Gis, Dis",count:"4 krížiky"},
+  F:{name:"F dur",root:"F",notes:["F","G","A","Bb","C","D","E"],signature:"B (B♭)",count:"1 béčko"},
+  Bb:{name:"B dur",root:"Bb",notes:["Bb","C","D","Eb","F","G","A"],signature:"B, Es",count:"2 béčka"},
+  a:{name:"a mol",root:"A",notes:["A","H","C","D","E","F","G"],signature:"Bez predznamenania",count:"0"},
+  e:{name:"e mol",root:"E",notes:["E","F#","G","A","H","C","D"],signature:"Fis",count:"1 krížik"},
+  d:{name:"d mol",root:"D",notes:["D","E","F","G","A","Bb","C"],signature:"B",count:"1 béčko"}
+};
+
+function pitch(note) {
+  const map={"Bb":10,"Eb":3,"F#":6,"C#":1,"G#":8,"D#":3};
+  return map[note]??pitches[note];
+}
+
+function pitchName(n) {
+  return ["C","C#","D","D#","E","F","F#","G","G#","A","A#","H"][n%12];
+}
+
+function showScale() {
+  const scale=scales[document.getElementById("scaleSelect").value];
+  document.getElementById("signature").textContent =
+    scale.name+" – "+scale.count+": "+scale.signature;
+
+  const box=document.getElementById("scaleNotes");
+  box.innerHTML="";
+
+  [...scale.notes,scale.root].forEach((note,i)=>{
+    const span=document.createElement("span");
+    span.className="scale-note"+(i===0?" root":"");
+    span.textContent=note;
+    box.appendChild(span);
+  });
+
+  createScaleKeyboard(scale);
+}
+
+function createScaleKeyboard(scale) {
+  const box=document.getElementById("scaleKeyboard");
+  box.innerHTML="";
+
+  const rootPitch=pitch(scale.root);
+  const included=scale.notes.map(pitch);
+  const start=rootPitch;
+
+  for(let i=0;i<15;i++) {
+    const p=(start+i)%12;
+    const octave=4+Math.floor((start+i)/12);
+    const name=pitchName(p);
+    const key=document.createElement("div");
+
+    key.className="key"+(included.includes(p)?" highlight":"")+
+      (p===rootPitch?" root":"");
+
+    key.textContent=name;
+    if([1,3,6,8,10].includes(p))key.classList.add("black");
+    key.onclick=()=>playTone(name,octave);
+    box.appendChild(key);
+  }
+}
+
+function playScale() {
+  const scale=scales[document.getElementById("scaleSelect").value];
+
+  scale.notes.concat([scale.root]).forEach((note,i)=>{
+    let sound=note==="Bb"?"A#":note==="Eb"?"D#":note;
+    setTimeout(()=>playTone(sound,4,.35),i*400);
+  });
+}
+
+/* VIRTUÁLNY KLAVÍR */
+function createPiano(id,octaves=2) {
+  const box=document.getElementById(id);
+  if(!box)return;
+  box.innerHTML="";
+
+  for(let octave=4;octave<4+octaves;octave++) {
+    const notes=["C","D","E","F","G","A","H"];
+    const blacks=["C#","D#",null,"F#","G#","A#",null];
+
+    notes.forEach((note,i)=>{
+      const key=document.createElement("div");
+      key.className="key";
+      key.textContent=note;
+      key.onclick=()=>playTone(note,octave);
+      box.appendChild(key);
+
+      if(blacks[i]) {
+        const black=document.createElement("div");
+        black.className="key black";
+        black.textContent=blacks[i].replace("#","♯");
+        black.onclick=()=>playTone(blacks[i],octave);
+        box.appendChild(black);
+      }
+    });
+  }
+}
+
+/* KVÍZY */
+const quizzes={
+  notes:[
+    ["Ktorá nota nasleduje po G?","A",["F","A","C","E"]],
+    ["Ako sa volá siedma nota v slovenskej notácii?","H",["G","A","H","C"]],
+    ["Koľko čiar má notová osnova?","5",["4","5","6","7"]],
+    ["Ktorý kľúč označuje druhú čiaru ako G?","Husľový kľúč",["Basový kľúč","Husľový kľúč","Altový kľúč","Tenorový kľúč"]]
+  ],
+  scales:[
+    ["Od ktorého tónu začína G dur?","G",["C","D","F","G"]],
+    ["Aké predznamenanie má G dur?","Fis",["B","Fis","Cis","Bez predznamenania"]],
+    ["Koľko krížikov má D dur?","2",["0","1","2","3"]],
+    ["Ktorá stupnica nemá predznamenanie?","C dur",["G dur","D dur","C dur","A dur"]],
+    ["Aký je siedmy tón G dur?","Fis",["F","Fis","G","A"]]
+  ],
+  theory:[
+    ["Koľko poltónov má oktáva?","12",["7","8","10","12"]],
+    ["Čo robí krížik?","Zvyšuje tón o poltón",["Znižuje tón","Zvyšuje tón o poltón","Ruší takt","Predlžuje notu"]],
+    ["Koľko dôb má celá nota v 4/4 takte?","4",["1","2","3","4"]],
+    ["Čo je akord?","Súzvuk tónov",["Jeden tón","Súzvuk tónov","Hudobný nástroj","Takt"]]
+  ],
+  composers:[
+    ["Kto zložil Malú nočnú hudbu?","Mozart",["Bach","Mozart","Beethoven","Chopin"]],
+    ["Kto napísal Štyri ročné obdobia?","Vivaldi",["Mozart","Bach","Vivaldi","Chopin"]],
+    ["Kto je autorom Ódy na radosť?","Beethoven",["Bach","Beethoven","Vivaldi","Smetana"]],
+    ["Ktorý skladateľ je známy klavírnymi nokturnami?","Chopin",["Chopin","Mozart","Bach","Vivaldi"]]
+  ]
+};
+
+let quizQuestions=[],quizIndex=0,quizCorrect=0;
+
+function startQuiz() {
+  const category=document.getElementById("quizCategory").value;
+  quizQuestions=[...quizzes[category]].sort(()=>Math.random()-.5);
+  quizIndex=0;
+  quizCorrect=0;
+  renderQuiz();
+}
+
+function renderQuiz() {
+  const area=document.getElementById("quizArea");
+  area.innerHTML="";
+
+  if(quizIndex>=quizQuestions.length) {
+    area.innerHTML="<h3>🎉 Kvíz dokončený!</h3><p>Správne odpovede: "+
+      quizCorrect+" z "+quizQuestions.length+"</p><button onclick='startQuiz()'>Hrať znova</button>";
+    return;
+  }
+
+  const q=quizQuestions[quizIndex];
+  const title=document.createElement("h3");
+  title.textContent="Otázka "+(quizIndex+1)+" z "+quizQuestions.length;
+  const question=document.createElement("p");
+  question.textContent=q[0];
+  const answers=document.createElement("div");
+  answers.className="answer-grid";
+
+  q[2].forEach(answer=>{
+    const btn=document.createElement("button");
+    btn.textContent=answer;
+
+    btn.onclick=()=>{
+      [...answers.children].forEach(b=>b.disabled=true);
+
+      if(answer===q[1]) {
+        btn.classList.add("correct");
+        quizCorrect++;
+        addPoints(2);
+      } else {
+        btn.classList.add("wrong");
+        [...answers.children].forEach(b=>{
+          if(b.textContent===q[1])b.classList.add("correct");
+        });
+      }
+
+      const next=document.createElement("button");
+      next.textContent=quizIndex===quizQuestions.length-1?"Výsledok":"Ďalšia otázka";
+      next.style.marginTop="15px";
+      next.onclick=()=>{quizIndex++;renderQuiz()};
+      area.appendChild(next);
+    };
+
+    answers.appendChild(btn);
+  });
+
+  area.append(title,question,answers);
+}
+
+/* METRONÓM */
+let metroTimer=null;
+
+function toggleMetronome() {
+  const button=document.getElementById("metroButton");
+
+  if(metroTimer) {
+    clearInterval(metroTimer);
+    metroTimer=null;
+    button.textContent="Spustiť metronóm";
+    document.getElementById("beat").textContent="●";
+    return;
+  }
+
+  const bpm=Number(document.getElementById("bpm").value);
+  let count=0;
+
+  const tick=()=>{
+    count++;
+    document.getElementById("beat").textContent=count%4===1?"🔴":"●";
+    playTone(count%4===1?"C":"G",5,.09);
+  };
+
+  tick();
+  metroTimer=setInterval(tick,60000/bpm);
+  button.textContent="Zastaviť metronóm";
+}
+
+/* SPUSTENIE */
+createPiano("mainKeyboard",2);
+showScale();
+newNoteQuestion();
+</script>
+</body>
+</html>
